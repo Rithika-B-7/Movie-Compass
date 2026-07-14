@@ -1,0 +1,193 @@
+# 🎬 Movie Compass
+
+**Guiding You to the Right Movies**
+
+Movie Compass is an AI-powered movie recommendation platform that blends
+content-based filtering, collaborative filtering, and popularity signals to
+help people find movies worth their time. It's built on IMDb's public
+datasets for catalog data and TMDb's API for rich media (posters, trailers,
+backdrops).
+
+> **Status:** Phase 1 of 9 — Project architecture, setup, and UI foundation.
+> See [Roadmap](#roadmap) below for what's built and what's next.
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Folder Structure](#folder-structure)
+- [Getting Started](#getting-started)
+  - [Backend Setup](#backend-setup)
+  - [Frontend Setup](#frontend-setup)
+- [Environment Variables](#environment-variables)
+- [IMDb Dataset Setup](#imdb-dataset-setup)
+- [TMDb API Setup](#tmdb-api-setup)
+- [Roadmap](#roadmap)
+- [Deployment Guide](#deployment-guide)
+- [Screenshots](#screenshots)
+- [License](#license)
+
+---
+
+## Features
+
+Planned across the full build (see [Roadmap](#roadmap) for phase-by-phase status):
+
+- JWT authentication (register, login, profile with favorite genres/actors/directors)
+- Hybrid recommendation engine — content-based (TF-IDF + cosine similarity),
+  collaborative filtering (user- and item-based), and popularity, with
+  configurable blend weights
+- Cold-start handling for new users via trending/popular/top-rated fallbacks
+- Smart search across movies, actors, directors, genres, language, rating, and year
+- Rich movie detail pages (cast, crew, trailers, similar movies, AI recommendations)
+- User dashboard: watchlist, ratings, recently viewed, recommendation history
+- Lightweight rule-based "AI Assistant" for natural-language style queries
+  ("suggest a comedy under 2 hours") built on top of the recommendation engine
+- Dark mode by default, full light mode support, glassmorphism UI, and
+  Framer Motion micro-interactions throughout
+
+## Tech Stack
+
+**Frontend:** React, Vite, Tailwind CSS v4, React Router, Axios, Framer Motion, lucide-react
+**Backend:** FastAPI, SQLAlchemy, Alembic, JWT auth (python-jose + passlib)
+**Machine Learning:** Pandas, NumPy, scikit-learn (TF-IDF, cosine similarity)
+**Database:** SQLite for development → PostgreSQL for production (swap `DATABASE_URL`, no code changes)
+**Data:** IMDb Non-Commercial Datasets + TMDb API
+
+## Folder Structure
+
+```
+movie-compass/
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/routers/      # Route handlers (health, auth, movies, ...)
+│   │   ├── core/                # Settings, security (JWT/password hashing)
+│   │   ├── db/                  # SQLAlchemy engine/session
+│   │   ├── models/               # ORM models
+│   │   ├── schemas/               # Pydantic request/response schemas
+│   │   ├── services/            # Business logic layer
+│   │   ├── repositories/        # Data-access layer (repository pattern)
+│   │   ├── ml/                  # Recommendation engine (content/collab/hybrid)
+│   │   ├── utils/
+│   │   ├── data/imdb/            # Downloaded IMDb datasets (gitignored)
+│   │   └── main.py               # FastAPI app entrypoint
+│   ├── scripts/                  # IMDb download/import pipeline
+│   ├── alembic/                   # DB migrations
+│   ├── tests/
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── layout/           # Navbar, Footer, RootLayout
+│   │   │   ├── ui/                # Logo, ThemeToggle, MovieCard, Skeleton
+│   │   │   ├── home/              # Hero
+│   │   │   └── movie/            # MovieRow
+│   │   ├── context/              # ThemeContext, AuthContext
+│   │   ├── pages/                 # Home, Login, Register, ComingSoonPage, NotFound
+│   │   ├── routes/                # React Router config
+│   │   ├── services/             # Axios client
+│   │   └── lib/                   # Mock data (until real data is wired in)
+│   └── .env.example
+└── docs/
+```
+
+## Getting Started
+
+### Backend Setup
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+cp .env.example .env
+# Generate a real JWT secret and paste it into .env:
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+# Add your TMDb credentials into .env (see below)
+
+uvicorn app.main:app --reload
+```
+
+The API is now running at `http://localhost:8000`. Interactive docs at
+`http://localhost:8000/api/docs`. Health check at `/api/v1/health`.
+
+### Frontend Setup
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+The app is now running at `http://localhost:5173`.
+
+## Environment Variables
+
+**Backend (`backend/.env`)** — see `backend/.env.example` for the full list,
+including `JWT_SECRET`, `DATABASE_URL`, `TMDB_API_KEY`,
+`TMDB_READ_ACCESS_TOKEN`, and recommendation-engine blend weights.
+
+**Frontend (`frontend/.env.local`)** — just `VITE_API_BASE_URL`, pointing at
+the backend API.
+
+**Never commit a real `.env` file.** Both are gitignored; only `.env.example`
+files with placeholders are tracked.
+
+## IMDb Dataset Setup
+
+Phase 5+ introduces a script (`backend/scripts/`) that automatically:
+
+1. Downloads the required datasets from `datasets.imdbws.com`:
+   `title.basics`, `title.ratings`, `title.principals`, `title.crew`,
+   `title.akas`, `name.basics` (optional: `title.episode`)
+2. Extracts and cleans the `.tsv.gz` files
+3. Imports them into the configured database
+4. Maps IMDb `tconst` IDs to TMDb IDs where possible
+
+No manual code changes are needed to swap from sample/mock data to the full
+IMDb import — only running the script.
+
+## TMDb API Setup
+
+1. Create an account at [themoviedb.org](https://www.themoviedb.org/) and
+   request an API key from **Settings → API**.
+2. Copy your **API Key** and **API Read Access Token** into `backend/.env`.
+3. TMDb is used to enrich IMDb records with posters, backdrops, trailers,
+   taglines, and trending/popular/upcoming lists.
+
+## Roadmap
+
+| Phase | Description | Status |
+|---|---|---|
+| 1 | Project architecture, setup, UI foundation | ✅ Done |
+| 2 | Authentication & database | 🔜 Next |
+| 3 | Homepage & navigation | ⏳ |
+| 4 | Search & movie details | ⏳ |
+| 5 | Recommendation engine (content-based) | ⏳ |
+| 6 | Collaborative filtering & hybrid recommendations | ⏳ |
+| 7 | User dashboard, ratings, watchlist | ⏳ |
+| 8 | AI movie assistant | ⏳ |
+| 9 | Performance, testing, deployment, docs | ⏳ |
+
+## Deployment Guide
+
+*To be completed in Phase 9.* Planned target: containerized backend (Docker),
+static frontend build served via a CDN/edge host (e.g. Vercel/Netlify), and a
+managed PostgreSQL instance for production.
+
+## Screenshots
+
+*Add screenshots here as each phase's UI is finalized.*
+
+`docs/screenshots/home-dark.png`
+`docs/screenshots/home-light.png`
+`docs/screenshots/movie-detail.png`
+
+## License
+
+MIT — see `LICENSE`.

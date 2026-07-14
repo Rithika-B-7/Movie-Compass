@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+*.db
+*.sqlite3
+app/data/imdb/*
+!app/data/imdb/.gitkeep
+.pytest_cache/
+.mypy_cache/
