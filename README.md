@@ -174,7 +174,8 @@ IMDb import — only running the script.
 | GET | `/api/v1/movies` | Search movies — `q`, `genre`, `actor`, `director`, `language`, `min_rating`, `year`, `page`, `page_size` |
 | GET | `/api/v1/movies/trending` | Trending movies (by popularity) |
 | GET | `/api/v1/movies/top-rated` | Top rated movies (by vote average) |
-| GET | `/api/v1/movies/{id}` | Full movie detail — genres, cast, director, similar movies |
+| GET | `/api/v1/movies/{id}` | Full movie detail — genres, cast, director, similar movies (TF-IDF) |
+| GET | `/api/v1/recommendations/for-you` | Personalized recommendations — content-based if the user has a taste profile, cold-start blend otherwise |
 
 Full interactive docs (Swagger UI) are available at `/api/docs` while the
 backend is running.
@@ -205,8 +206,8 @@ populate, so no code changes are needed when that pipeline replaces it.
 | 2 | Authentication & database | ✅ Done |
 | 3 | Homepage & navigation | ✅ Done |
 | 4 | Search & movie details | ✅ Done |
-| 5 | Recommendation engine (content-based) | 🔜 Next |
-| 6 | Collaborative filtering & hybrid recommendations | ⏳ |
+| 5 | Recommendation engine (content-based) | ✅ Done |
+| 6 | Collaborative filtering & hybrid recommendations | 🔜 Next |
 | 7 | User dashboard, ratings, watchlist | ⏳ |
 | 8 | AI movie assistant | ⏳ |
 | 9 | Performance, testing, deployment, docs | ⏳ |

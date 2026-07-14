@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import AppError
 from app.models.movie import CrewJob
 from app.repositories.movie_repository import MovieRepository
+from app.ml.recommender_cache import get_content_recommender
 from app.schemas.movie import (
     MovieDetail,
     MovieSummary,
@@ -40,7 +41,7 @@ class MovieService:
         if not movie:
             raise MovieNotFoundError(movie_id)
 
-        similar = self.movies.find_similar(movie)
+        similar = self._similar_movies(movie_id, limit=8)
 
         return MovieDetail(
             **{
@@ -62,8 +63,27 @@ class MovieService:
                 for c in movie.crew_links
                 if c.job == CrewJob.DIRECTOR
             ],
-            similar=[MovieSummary.model_validate(m) for m in similar],
+            similar=similar,
         )
+
+    def _similar_movies(self, movie_id: int, limit: int = 8) -> list[MovieSummary]:
+        """Content-based (TF-IDF + cosine similarity). Falls back to the
+        genre-overlap heuristic if the corpus can't be fitted (e.g. empty
+        content_soup for every row)."""
+        recommender = get_content_recommender(self.db)
+        ranked = recommender.similar_to(movie_id, top_n=limit)
+
+        if not ranked:
+            movie = self.movies.get_by_id(movie_id)
+            return [MovieSummary.model_validate(m) for m in self.movies.find_similar(movie, limit)]
+
+        ids_in_order = [mid for mid, _ in ranked]
+        movies_by_id = {m.id: m for m in self.movies.get_by_ids(ids_in_order)}
+        return [
+            MovieSummary.model_validate(movies_by_id[mid])
+            for mid in ids_in_order
+            if mid in movies_by_id
+        ]
 
     def trending(self, limit: int = 20) -> list[MovieSummary]:
         return [MovieSummary.model_validate(m) for m in self.movies.list_trending(limit)]

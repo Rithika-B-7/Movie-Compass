@@ -3,6 +3,7 @@ import MovieRow from '../components/movie/MovieRow'
 import GenreGrid from '../components/home/GenreGrid'
 import PopularActors from '../components/home/PopularActors'
 import WatchlistPreview from '../components/home/WatchlistPreview'
+import RecommendedForYou from '../components/home/RecommendedForYou'
 import { mockMovies, mockGenres, mockPopularActors } from '../lib/mockMovies'
 
 export default function Home() {
@@ -18,11 +19,7 @@ export default function Home() {
 
       <WatchlistPreview movies={[]} />
 
-      <MovieRow
-        title="Recommended For You"
-        subtitle="Based on your ratings and watch history"
-        movies={[...mockMovies].reverse()}
-      />
+      <RecommendedForYou />
 
       <MovieRow
         title="Top Rated"

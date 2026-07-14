@@ -21,6 +21,16 @@ class MovieRepository:
         stmt = self._detail_query().where(Movie.id == movie_id)
         return self.db.execute(stmt).unique().scalar_one_or_none()
 
+    def get_by_ids(self, movie_ids: list[int]) -> list[Movie]:
+        if not movie_ids:
+            return []
+        stmt = (
+            select(Movie)
+            .options(selectinload(Movie.genres))
+            .where(Movie.id.in_(movie_ids))
+        )
+        return list(self.db.execute(stmt).unique().scalars().all())
+
     def search(
         self,
         *,
@@ -121,6 +131,16 @@ class MovieRepository:
             .options(selectinload(Movie.genres))
             .where(Movie.vote_count >= 5)
             .order_by(Movie.vote_average.desc())
+            .limit(limit)
+        )
+        return list(self.db.execute(stmt).unique().scalars().all())
+
+    def list_latest(self, limit: int = 20) -> list[Movie]:
+        stmt = (
+            select(Movie)
+            .options(selectinload(Movie.genres))
+            .where(Movie.release_year.is_not(None))
+            .order_by(Movie.release_year.desc(), Movie.id.desc())
             .limit(limit)
         )
         return list(self.db.execute(stmt).unique().scalars().all())

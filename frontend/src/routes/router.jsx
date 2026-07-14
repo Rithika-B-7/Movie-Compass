@@ -7,6 +7,7 @@ import NotFound from '../pages/NotFound'
 import ComingSoonPage from '../pages/ComingSoonPage'
 import Discover from '../pages/Discover'
 import MovieDetail from '../pages/MovieDetail'
+import Recommendations from '../pages/Recommendations'
 import ProtectedRoute from './ProtectedRoute'
 
 export const router = createBrowserRouter([
@@ -20,10 +21,7 @@ export const router = createBrowserRouter([
       { path: 'register', element: <Register /> },
       { path: 'discover', element: <Discover /> },
       { path: 'movies/:id', element: <MovieDetail /> },
-      {
-        path: 'recommendations',
-        element: <ComingSoonPage title="Recommendations" phase="Phase 5–6 — Recommendation Engine" />,
-      },
+      { path: 'recommendations', element: <Recommendations /> },
       {
         element: <ProtectedRoute />,
         children: [
