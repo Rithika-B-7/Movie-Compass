@@ -1,31 +1,77 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { authService } from '../services/authService'
 
-/**
- * Auth state scaffold. Real login/register/refresh wiring against the
- * FastAPI JWT endpoints lands in Phase 2 (Authentication & Database).
- * The shape is defined now so components built in this phase (Navbar,
- * ProtectedRoute, etc.) have a stable contract to build against.
- */
 const AuthContext = createContext(null)
+
+function extractErrorMessage(error, fallback) {
+  return error?.response?.data?.detail || fallback
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  const [accessToken, setAccessToken] = useState(null)
+  const [isBootstrapping, setIsBootstrapping] = useState(true)
+
+  // On first load, try to silently restore a session from a persisted
+  // refresh token so a page reload doesn't force a re-login.
+  useEffect(() => {
+    let cancelled = false
+    authService
+      .restoreSession()
+      .then((restoredUser) => {
+        if (!cancelled) setUser(restoredUser)
+      })
+      .finally(() => {
+        if (!cancelled) setIsBootstrapping(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const value = useMemo(
     () => ({
       user,
-      accessToken,
-      isAuthenticated: Boolean(accessToken),
-      login: async () => {
-        throw new Error('login() will be implemented in Phase 2')
+      isAuthenticated: Boolean(user),
+      isBootstrapping,
+
+      async login({ email, password }) {
+        try {
+          const loggedInUser = await authService.login({ email, password })
+          setUser(loggedInUser)
+          return { success: true }
+        } catch (error) {
+          return {
+            success: false,
+            error: extractErrorMessage(error, 'Incorrect email or password.'),
+          }
+        }
       },
-      logout: () => {
+
+      async register({ fullName, email, password }) {
+        try {
+          const newUser = await authService.register({ fullName, email, password })
+          setUser(newUser)
+          return { success: true }
+        } catch (error) {
+          return {
+            success: false,
+            error: extractErrorMessage(error, 'Could not create your account.'),
+          }
+        }
+      },
+
+      async updateProfile(payload) {
+        const updatedUser = await authService.updateProfile(payload)
+        setUser(updatedUser)
+        return updatedUser
+      },
+
+      logout() {
+        authService.logout()
         setUser(null)
-        setAccessToken(null)
       },
     }),
-    [user, accessToken]
+    [user, isBootstrapping]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

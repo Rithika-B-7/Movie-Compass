@@ -1,7 +1,7 @@
 """
-Shared mixins for ORM models. Concrete models (User, Movie, Rating, etc.)
-are introduced in Phase 2 (Authentication & Database) and Phase 5+
-(Recommendation Engine data).
+Shared mixins for ORM models. Concrete models (Movie, Rating, Watchlist,
+etc. beyond User) are introduced in Phase 4+ (Search & Movie Details) and
+Phase 5+ (Recommendation Engine data).
 """
 from datetime import datetime, timezone
 

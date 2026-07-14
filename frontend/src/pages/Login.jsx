@@ -1,10 +1,32 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { AlertCircle } from 'lucide-react'
 import Logo from '../components/ui/Logo'
+import { useAuth } from '../context/AuthContext'
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const redirectTo = location.state?.from?.pathname || '/'
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError('')
+    setIsSubmitting(true)
+    const result = await login(form)
+    setIsSubmitting(false)
+    if (result.success) {
+      navigate(redirectTo, { replace: true })
+    } else {
+      setError(result.error)
+    }
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
@@ -24,10 +46,14 @@ export default function Login() {
           Sign in to continue to Movie Compass
         </p>
 
-        <form
-          onSubmit={(e) => e.preventDefault()}
-          className="mt-8 space-y-4"
-        >
+        {error && (
+          <div className="mt-6 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
           <div>
             <label htmlFor="email" className="text-xs font-medium text-slate-400">
               Email
@@ -35,6 +61,7 @@ export default function Login() {
             <input
               id="email"
               type="email"
+              required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[var(--color-gold)]/50 focus:outline-none"
@@ -48,6 +75,7 @@ export default function Login() {
             <input
               id="password"
               type="password"
+              required
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[var(--color-gold)]/50 focus:outline-none"
@@ -57,18 +85,14 @@ export default function Login() {
 
           <button
             type="submit"
-            className="w-full rounded-full bg-gradient-to-r from-[var(--color-blue-royal)] to-[var(--color-blue-azure)] py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-glow-blue)] transition hover:brightness-110"
+            disabled={isSubmitting}
+            className="w-full rounded-full bg-gradient-to-r from-[var(--color-blue-royal)] to-[var(--color-blue-azure)] py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-glow-blue)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Sign In
+            {isSubmitting ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-500">
-          Authentication wiring lands in Phase 2. This form is a UI
-          placeholder for now.
-        </p>
-
-        <p className="mt-4 text-center text-sm text-slate-400">
+        <p className="mt-6 text-center text-sm text-slate-400">
           New here?{' '}
           <Link to="/register" className="font-medium text-[var(--color-gold)]">
             Create an account

@@ -5,6 +5,7 @@ import Login from '../pages/Login'
 import Register from '../pages/Register'
 import NotFound from '../pages/NotFound'
 import ComingSoonPage from '../pages/ComingSoonPage'
+import ProtectedRoute from './ProtectedRoute'
 
 export const router = createBrowserRouter([
   {
@@ -24,12 +25,17 @@ export const router = createBrowserRouter([
         element: <ComingSoonPage title="Recommendations" phase="Phase 5–6 — Recommendation Engine" />,
       },
       {
-        path: 'watchlist',
-        element: <ComingSoonPage title="Watchlist" phase="Phase 7 — Dashboard & Watchlist" />,
-      },
-      {
-        path: 'profile',
-        element: <ComingSoonPage title="Profile" phase="Phase 7 — User Dashboard" />,
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: 'watchlist',
+            element: <ComingSoonPage title="Watchlist" phase="Phase 7 — Dashboard & Watchlist" />,
+          },
+          {
+            path: 'profile',
+            element: <ComingSoonPage title="Profile" phase="Phase 7 — User Dashboard" />,
+          },
+        ],
       },
       { path: '*', element: <NotFound /> },
     ],

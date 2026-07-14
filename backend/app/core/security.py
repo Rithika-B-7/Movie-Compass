@@ -1,24 +1,36 @@
 """
 Password hashing and JWT token utilities.
 Kept separate from business logic so auth mechanics can evolve independently.
+
+Uses `bcrypt` directly rather than `passlib` — passlib has been unmaintained
+since 2020 and its bcrypt backend-detection crashes against bcrypt>=4 (the
+newer library raises on >72-byte inputs instead of silently truncating,
+which passlib's self-test doesn't handle).
 """
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import bcrypt
 from jose import jwt, JWTError
-from passlib.context import CryptContext
 
 from app.core.config import settings
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# bcrypt has a hard 72-byte limit on the input; truncate deliberately and
+# consistently rather than let it fail unpredictably on long passphrases.
+_MAX_PASSWORD_BYTES = 72
+
+
+def _prepare(password: str) -> bytes:
+    return password.encode("utf-8")[:_MAX_PASSWORD_BYTES]
 
 
 def hash_password(plain_password: str) -> str:
-    return pwd_context.hash(plain_password)
+    hashed = bcrypt.hashpw(_prepare(plain_password), bcrypt.gensalt())
+    return hashed.decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    return bcrypt.checkpw(_prepare(plain_password), hashed_password.encode("utf-8"))
 
 
 def create_access_token(subject: str, extra_claims: dict[str, Any] | None = None) -> str:
