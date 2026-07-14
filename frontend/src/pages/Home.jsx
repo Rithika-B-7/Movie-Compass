@@ -27,7 +27,7 @@ export default function Home() {
       <MovieRow
         title="Top Rated"
         subtitle="Critically acclaimed, audience approved"
-        movies={mockMovies.filter((m) => m.rating >= 8)}
+        movies={mockMovies.filter((m) => m.vote_average >= 8)}
       />
 
       <GenreGrid genres={mockGenres} />

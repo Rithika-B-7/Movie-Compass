@@ -73,7 +73,7 @@ movie-compass/
 │   │   ├── utils/
 │   │   ├── data/imdb/            # Downloaded IMDb datasets (gitignored)
 │   │   └── main.py               # FastAPI app entrypoint
-│   ├── scripts/                  # IMDb download/import pipeline
+│   ├── scripts/                  # IMDb download/import pipeline + seed_movies.py (dev data)
 │   ├── alembic/                   # DB migrations
 │   ├── tests/
 │   ├── requirements.txt
@@ -171,9 +171,31 @@ IMDb import — only running the script.
 | GET | `/api/v1/auth/me` | Current authenticated user |
 | GET | `/api/v1/users/me` | Current user's profile |
 | PATCH | `/api/v1/users/me` | Update profile (name, avatar, favorite genres/actors/directors) |
+| GET | `/api/v1/movies` | Search movies — `q`, `genre`, `actor`, `director`, `language`, `min_rating`, `year`, `page`, `page_size` |
+| GET | `/api/v1/movies/trending` | Trending movies (by popularity) |
+| GET | `/api/v1/movies/top-rated` | Top rated movies (by vote average) |
+| GET | `/api/v1/movies/{id}` | Full movie detail — genres, cast, director, similar movies |
 
 Full interactive docs (Swagger UI) are available at `/api/docs` while the
 backend is running.
+
+### Seeding a local movie catalog
+
+Phase 4's search and detail endpoints need data to query. Until the Phase 5+
+IMDb/TMDb import pipeline is built, a small fictional catalog (12 movies,
+9 genres, 12 people) can be seeded for local development and testing:
+
+```bash
+cd backend
+source .venv/bin/activate
+alembic upgrade head
+python -m scripts.seed_movies
+```
+
+This data is intentionally fictional (invented titles/cast) so there's no
+dependency on live network access to seed a working local environment. The
+schema is shaped to match what the real IMDb dataset + TMDb enrichment will
+populate, so no code changes are needed when that pipeline replaces it.
 
 ## Roadmap
 
@@ -182,8 +204,8 @@ backend is running.
 | 1 | Project architecture, setup, UI foundation | ✅ Done |
 | 2 | Authentication & database | ✅ Done |
 | 3 | Homepage & navigation | ✅ Done |
-| 4 | Search & movie details | 🔜 Next |
-| 5 | Recommendation engine (content-based) | ⏳ |
+| 4 | Search & movie details | ✅ Done |
+| 5 | Recommendation engine (content-based) | 🔜 Next |
 | 6 | Collaborative filtering & hybrid recommendations | ⏳ |
 | 7 | User dashboard, ratings, watchlist | ⏳ |
 | 8 | AI movie assistant | ⏳ |
