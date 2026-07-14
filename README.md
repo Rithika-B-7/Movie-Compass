@@ -160,14 +160,29 @@ IMDb import — only running the script.
 3. TMDb is used to enrich IMDb records with posters, backdrops, trailers,
    taglines, and trending/popular/upcoming lists.
 
+## API Overview (implemented so far)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/health` | Liveness check |
+| POST | `/api/v1/auth/register` | Create account, returns token pair |
+| POST | `/api/v1/auth/login` | Authenticate, returns token pair |
+| POST | `/api/v1/auth/refresh` | Exchange a refresh token for a new pair |
+| GET | `/api/v1/auth/me` | Current authenticated user |
+| GET | `/api/v1/users/me` | Current user's profile |
+| PATCH | `/api/v1/users/me` | Update profile (name, avatar, favorite genres/actors/directors) |
+
+Full interactive docs (Swagger UI) are available at `/api/docs` while the
+backend is running.
+
 ## Roadmap
 
 | Phase | Description | Status |
 |---|---|---|
 | 1 | Project architecture, setup, UI foundation | ✅ Done |
-| 2 | Authentication & database | 🔜 Next |
-| 3 | Homepage & navigation | ⏳ |
-| 4 | Search & movie details | ⏳ |
+| 2 | Authentication & database | ✅ Done |
+| 3 | Homepage & navigation | ✅ Done |
+| 4 | Search & movie details | 🔜 Next |
 | 5 | Recommendation engine (content-based) | ⏳ |
 | 6 | Collaborative filtering & hybrid recommendations | ⏳ |
 | 7 | User dashboard, ratings, watchlist | ⏳ |

@@ -61,6 +61,7 @@ export default function Navbar() {
           <button
             type="button"
             aria-label="Search movies"
+            onClick={() => navigate('/discover')}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition hover:border-[var(--color-gold)]/40 hover:text-[var(--color-gold)]"
           >
             <Search size={18} />

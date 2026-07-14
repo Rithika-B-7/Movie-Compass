@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Search } from 'lucide-react'
 import { mockGenres } from '../../lib/mockMovies'
@@ -47,6 +48,13 @@ function CompassNeedle() {
 
 export default function Hero() {
   const [query, setQuery] = useState('')
+  const navigate = useNavigate()
+
+  function handleSearchSubmit(e) {
+    e.preventDefault()
+    const trimmed = query.trim()
+    navigate(trimmed ? `/discover?q=${encodeURIComponent(trimmed)}` : '/discover')
+  }
 
   return (
     <section className="relative overflow-hidden">
@@ -79,7 +87,7 @@ export default function Hero() {
           </p>
 
           <form
-            onSubmit={(e) => e.preventDefault()}
+            onSubmit={handleSearchSubmit}
             className="glass-panel mt-8 flex max-w-md items-center gap-2 rounded-full p-1.5"
           >
             <Search size={18} className="ml-3 shrink-0 text-slate-400" />
@@ -103,6 +111,7 @@ export default function Hero() {
               <button
                 key={genre}
                 type="button"
+                onClick={() => navigate(`/discover?genre=${encodeURIComponent(genre)}`)}
                 className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-[var(--color-gold)]/40 hover:text-[var(--color-gold)]"
               >
                 {genre}

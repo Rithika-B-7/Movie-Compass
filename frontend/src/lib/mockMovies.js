@@ -17,3 +17,12 @@ export const mockMovies = [
 export const mockGenres = [
   'Action', 'Sci-Fi', 'Comedy', 'Drama', 'Horror', 'Romance', 'Thriller', 'Animation',
 ]
+
+export const mockPopularActors = [
+  { id: 1, name: 'Elena Marsh', knownFor: 'Nightfall Horizon' },
+  { id: 2, name: 'Devon Okafor', knownFor: 'The Last Signal' },
+  { id: 3, name: 'Priya Nandakumar', knownFor: 'Paper Moons' },
+  { id: 4, name: 'Marcus Webb', knownFor: 'Crimson Tide Rising' },
+  { id: 5, name: 'Sofia Lindqvist', knownFor: 'Echoes of Andor' },
+  { id: 6, name: 'Tomas Reyes', knownFor: 'Midnight Cartography' },
+]
