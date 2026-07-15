@@ -45,8 +45,10 @@ Planned across the full build (see [Roadmap](#roadmap) for phase-by-phase status
 - Smart search across movies, actors, directors, genres, language, rating, and year
 - Rich movie detail pages (cast, crew, trailers, similar movies, AI recommendations)
 - User dashboard: watchlist, ratings, recently viewed, recommendation history
-- Lightweight rule-based "AI Assistant" for natural-language style queries
-  ("suggest a comedy under 2 hours") built on top of the recommendation engine
+- Lightweight rule-based "AI Assistant" — parses natural-language queries
+  (genre, mood, runtime, rating, recency, "similar to X") into structured
+  filters and runs them through the real search/recommendation engine; no
+  external LLM call, fully explainable, works offline
 - Dark mode by default, full light mode support, glassmorphism UI, and
   Framer Motion micro-interactions throughout
 
@@ -185,6 +187,7 @@ IMDb import — only running the script.
 | DELETE | `/api/v1/watchlist/{movie_id}` | Remove a movie from your watchlist |
 | GET | `/api/v1/users/me/dashboard` | Aggregated stats — watchlist/ratings counts, genre insights, recent activity |
 | GET | `/api/v1/users/me/ratings` | All of your ratings with movie details |
+| POST | `/api/v1/assistant/ask` | Natural-language movie assistant — parses genre/mood/runtime/rating/"similar to X" into filters, no external LLM |
 
 Full interactive docs (Swagger UI) are available at `/api/docs` while the
 backend is running.
@@ -218,8 +221,8 @@ populate, so no code changes are needed when that pipeline replaces it.
 | 5 | Recommendation engine (content-based) | ✅ Done |
 | 6 | Collaborative filtering & hybrid recommendations | ✅ Done |
 | 7 | User dashboard, ratings, watchlist | ✅ Done |
-| 8 | AI movie assistant | 🔜 Next |
-| 9 | Performance, testing, deployment, docs | ⏳ |
+| 8 | AI movie assistant | ✅ Done |
+| 9 | Performance, testing, deployment, docs | 🔜 Next |
 
 ## Deployment Guide
 

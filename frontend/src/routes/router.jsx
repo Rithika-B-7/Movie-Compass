@@ -9,6 +9,7 @@ import MovieDetail from '../pages/MovieDetail'
 import Recommendations from '../pages/Recommendations'
 import Watchlist from '../pages/Watchlist'
 import Profile from '../pages/Profile'
+import Assistant from '../pages/Assistant'
 import ProtectedRoute from './ProtectedRoute'
 
 export const router = createBrowserRouter([
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { path: 'discover', element: <Discover /> },
       { path: 'movies/:id', element: <MovieDetail /> },
       { path: 'recommendations', element: <Recommendations /> },
+      { path: 'assistant', element: <Assistant /> },
       {
         element: <ProtectedRoute />,
         children: [

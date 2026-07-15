@@ -47,6 +47,7 @@ class MovieRepository:
         director: str | None = None,
         language: str | None = None,
         min_rating: float | None = None,
+        max_runtime_minutes: int | None = None,
         year: int | None = None,
         page: int = 1,
         page_size: int = 20,
@@ -79,6 +80,9 @@ class MovieRepository:
 
         if min_rating is not None:
             stmt = stmt.where(Movie.vote_average >= min_rating)
+
+        if max_runtime_minutes is not None:
+            stmt = stmt.where(Movie.runtime_minutes.is_not(None), Movie.runtime_minutes <= max_runtime_minutes)
 
         if year is not None:
             stmt = stmt.where(Movie.release_year == year)
