@@ -33,6 +33,16 @@ export const authService = {
     return data
   },
 
+  async getDashboard() {
+    const { data } = await apiClient.get('/users/me/dashboard')
+    return data
+  },
+
+  async getMyRatings() {
+    const { data } = await apiClient.get('/users/me/ratings')
+    return data
+  },
+
   /** Attempts to restore a session from a persisted refresh token. */
   async restoreSession() {
     const refreshToken = tokenStore.getRefreshToken()

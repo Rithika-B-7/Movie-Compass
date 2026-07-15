@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import AppError
 from app.models.movie import CrewJob
 from app.repositories.movie_repository import MovieRepository
+from app.repositories.rating_repository import RatingRepository
+from app.repositories.watchlist_repository import WatchlistRepository
 from app.ml.recommender_cache import get_content_recommender
 from app.schemas.movie import (
     MovieDetail,
@@ -36,12 +38,22 @@ class MovieService:
             results=[MovieSummary.model_validate(m) for m in results],
         )
 
-    def get_detail(self, movie_id: int) -> MovieDetail:
+    def get_detail(self, movie_id: int, user_id: int | None = None) -> MovieDetail:
         movie = self.movies.get_by_id(movie_id)
         if not movie:
             raise MovieNotFoundError(movie_id)
 
         similar = self._similar_movies(movie_id, limit=8)
+
+        in_watchlist = None
+        user_rating = None
+        if user_id is not None:
+            in_watchlist = WatchlistRepository(self.db).is_saved(user_id, movie_id)
+            existing_rating = next(
+                (r for r in RatingRepository(self.db).get_for_user(user_id) if r.movie_id == movie_id),
+                None,
+            )
+            user_rating = existing_rating.value if existing_rating else None
 
         return MovieDetail(
             **{
@@ -64,6 +76,8 @@ class MovieService:
                 if c.job == CrewJob.DIRECTOR
             ],
             similar=similar,
+            in_watchlist=in_watchlist,
+            user_rating=user_rating,
         )
 
     def _similar_movies(self, movie_id: int, limit: int = 8) -> list[MovieSummary]:

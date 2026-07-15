@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Star, Clock, Calendar, Bookmark, Share2, ArrowLeft } from 'lucide-react'
+import { Star, Clock, Calendar, Bookmark, Check, Share2, ArrowLeft } from 'lucide-react'
 import { movieService } from '../services/movieService'
+import { watchlistService } from '../services/watchlistService'
+import { useAuth } from '../context/AuthContext'
 import MovieRow from '../components/movie/MovieRow'
 import StarRating from '../components/ui/StarRating'
 
@@ -19,9 +21,12 @@ function DetailSkeleton() {
 
 export default function MovieDetail() {
   const { id } = useParams()
+  const { isAuthenticated } = useAuth()
   const [movie, setMovie] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
+  const [inWatchlist, setInWatchlist] = useState(false)
+  const [isSavingWatchlist, setIsSavingWatchlist] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -31,7 +36,9 @@ export default function MovieDetail() {
     movieService
       .getById(id)
       .then((data) => {
-        if (!cancelled) setMovie(data)
+        if (cancelled) return
+        setMovie(data)
+        setInWatchlist(Boolean(data.in_watchlist))
       })
       .catch((err) => {
         if (cancelled) return
@@ -45,6 +52,22 @@ export default function MovieDetail() {
       cancelled = true
     }
   }, [id])
+
+  async function handleWatchlistToggle() {
+    if (!isAuthenticated || isSavingWatchlist) return
+    setIsSavingWatchlist(true)
+    try {
+      if (inWatchlist) {
+        await watchlistService.remove(movie.id)
+        setInWatchlist(false)
+      } else {
+        await watchlistService.add(movie.id)
+        setInWatchlist(true)
+      }
+    } finally {
+      setIsSavingWatchlist(false)
+    }
+  }
 
   if (isLoading) return <DetailSkeleton />
 
@@ -124,9 +147,16 @@ export default function MovieDetail() {
             <div className="flex gap-2">
               <button
                 type="button"
-                className="flex items-center gap-2 rounded-full bg-gradient-to-r from-[var(--color-blue-royal)] to-[var(--color-blue-azure)] px-5 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-glow-blue)] transition hover:brightness-110"
+                onClick={handleWatchlistToggle}
+                disabled={isSavingWatchlist || !isAuthenticated}
+                className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  inWatchlist
+                    ? 'bg-[var(--color-gold)] text-[var(--color-navy-deep)]'
+                    : 'bg-gradient-to-r from-[var(--color-blue-royal)] to-[var(--color-blue-azure)] text-white shadow-[var(--shadow-glow-blue)] hover:brightness-110'
+                }`}
               >
-                <Bookmark size={16} /> Watchlist
+                {inWatchlist ? <Check size={16} /> : <Bookmark size={16} />}
+                {inWatchlist ? 'In Watchlist' : 'Watchlist'}
               </button>
               <button
                 type="button"
@@ -146,7 +176,7 @@ export default function MovieDetail() {
             <h2 className="mb-2 font-display text-sm font-semibold uppercase tracking-wider text-slate-400">
               Your Rating
             </h2>
-            <StarRating movieId={movie.id} />
+            <StarRating movieId={movie.id} initialValue={movie.user_rating || 0} />
           </div>
 
           {(director || movie.cast.length > 0) && (

@@ -1,14 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { ratingService } from '../../services/ratingService'
 
-export default function StarRating({ movieId }) {
+export default function StarRating({ movieId, initialValue = 0 }) {
   const { isAuthenticated } = useAuth()
-  const [value, setValue] = useState(0)
+  const [value, setValue] = useState(initialValue)
   const [hovered, setHovered] = useState(0)
   const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    setValue(initialValue)
+  }, [initialValue])
 
   if (!isAuthenticated) {
     return (

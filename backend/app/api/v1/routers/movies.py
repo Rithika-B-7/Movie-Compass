@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_optional_current_user
 from app.db.session import get_db
+from app.models.user import User
 from app.schemas.movie import MovieDetail, MovieSearchResult, MovieSummary
 from app.services.movie_service import MovieService, MovieNotFoundError
 
@@ -45,8 +47,12 @@ def top_rated_movies(limit: int = Query(default=20, ge=1, le=50), db: Session = 
 
 
 @router.get("/{movie_id}", response_model=MovieDetail)
-def get_movie(movie_id: int, db: Session = Depends(get_db)):
+def get_movie(
+    movie_id: int,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
     try:
-        return MovieService(db).get_detail(movie_id)
+        return MovieService(db).get_detail(movie_id, user_id=current_user.id if current_user else None)
     except MovieNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")

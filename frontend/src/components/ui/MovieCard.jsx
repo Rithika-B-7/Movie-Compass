@@ -1,12 +1,10 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Star, Bookmark } from 'lucide-react'
+import { Star, Bookmark, Check } from 'lucide-react'
+import { useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
+import { watchlistService } from '../../services/watchlistService'
 
-/**
- * Placeholder poster treatment until the TMDb poster_path is populated by
- * the Phase 5+ import pipeline. Deterministic gradient per movie id keeps
- * the grid visually varied without random re-renders.
- */
 const GRADIENTS = [
   'from-[#1e3a8a] to-[#0f2747]',
   'from-[#2563eb] to-[#071a2f]',
@@ -14,9 +12,31 @@ const GRADIENTS = [
   'from-[#3b82f6] to-[#09182b]',
 ]
 
-export default function MovieCard({ movie }) {
+export default function MovieCard({ movie, initialInWatchlist = false, onWatchlistChange }) {
   const gradient = GRADIENTS[movie.id % GRADIENTS.length]
   const genreLabel = movie.genres?.[0]?.name
+  const { isAuthenticated } = useAuth()
+  const [inWatchlist, setInWatchlist] = useState(initialInWatchlist)
+  const [isSaving, setIsSaving] = useState(false)
+
+  async function handleWatchlistToggle(e) {
+    e.preventDefault()
+    if (!isAuthenticated || isSaving) return
+    setIsSaving(true)
+    try {
+      if (inWatchlist) {
+        await watchlistService.remove(movie.id)
+        setInWatchlist(false)
+        onWatchlistChange?.(movie.id, false)
+      } else {
+        await watchlistService.add(movie.id)
+        setInWatchlist(true)
+        onWatchlistChange?.(movie.id, true)
+      }
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
   return (
     <Link to={`/movies/${movie.id}`} className="block">
@@ -32,14 +52,23 @@ export default function MovieCard({ movie }) {
             {movie.title.slice(0, 1)}
           </div>
 
-          <div className="absolute inset-0 flex flex-col justify-between p-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 bg-black/40">
+          <div
+            className={`absolute inset-0 flex flex-col justify-between p-2.5 bg-black/40 transition-opacity duration-200 ${
+              inWatchlist ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+            }`}
+          >
             <button
               type="button"
-              aria-label="Add to watchlist"
-              onClick={(e) => e.preventDefault()}
-              className="ml-auto flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm hover:bg-[var(--color-gold)] hover:text-[var(--color-navy-deep)]"
+              aria-label={inWatchlist ? 'Remove from watchlist' : 'Add to watchlist'}
+              onClick={handleWatchlistToggle}
+              disabled={isSaving}
+              className={`ml-auto flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-sm transition disabled:opacity-60 ${
+                inWatchlist
+                  ? 'bg-[var(--color-gold)] text-[var(--color-navy-deep)]'
+                  : 'bg-white/10 text-white hover:bg-[var(--color-gold)] hover:text-[var(--color-navy-deep)]'
+              }`}
             >
-              <Bookmark size={14} />
+              {inWatchlist ? <Check size={14} /> : <Bookmark size={14} />}
             </button>
           </div>
 

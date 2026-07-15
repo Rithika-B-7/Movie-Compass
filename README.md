@@ -180,6 +180,11 @@ IMDb import — only running the script.
 | GET | `/api/v1/recommendations/for-you` | Personalized recommendations — hybrid blend of content-based, collaborative, and popularity (weights configurable via `REC_WEIGHT_*`), cold-start fallback for new users |
 | PUT | `/api/v1/movies/{id}/rating` | Rate a movie (1–5), upserts |
 | DELETE | `/api/v1/movies/{id}/rating` | Remove your rating |
+| GET | `/api/v1/watchlist` | List your saved movies |
+| PUT | `/api/v1/watchlist/{movie_id}` | Add a movie to your watchlist |
+| DELETE | `/api/v1/watchlist/{movie_id}` | Remove a movie from your watchlist |
+| GET | `/api/v1/users/me/dashboard` | Aggregated stats — watchlist/ratings counts, genre insights, recent activity |
+| GET | `/api/v1/users/me/ratings` | All of your ratings with movie details |
 
 Full interactive docs (Swagger UI) are available at `/api/docs` while the
 backend is running.
@@ -212,8 +217,8 @@ populate, so no code changes are needed when that pipeline replaces it.
 | 4 | Search & movie details | ✅ Done |
 | 5 | Recommendation engine (content-based) | ✅ Done |
 | 6 | Collaborative filtering & hybrid recommendations | ✅ Done |
-| 7 | User dashboard, ratings, watchlist | 🔜 Next |
-| 8 | AI movie assistant | ⏳ |
+| 7 | User dashboard, ratings, watchlist | ✅ Done |
+| 8 | AI movie assistant | 🔜 Next |
 | 9 | Performance, testing, deployment, docs | ⏳ |
 
 ## Deployment Guide

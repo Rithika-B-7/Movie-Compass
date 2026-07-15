@@ -65,6 +65,11 @@ class MovieDetail(BaseModel):
     crew: list[CrewMemberOut] = []
     similar: list[MovieSummary] = []
 
+    # Populated only when the request is authenticated; null for anonymous
+    # viewers rather than omitted, so the frontend has one consistent shape.
+    in_watchlist: bool | None = None
+    user_rating: float | None = None
+
 
 class MovieSearchResult(BaseModel):
     total: int

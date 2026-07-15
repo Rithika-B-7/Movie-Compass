@@ -4,10 +4,11 @@ import Home from '../pages/Home'
 import Login from '../pages/Login'
 import Register from '../pages/Register'
 import NotFound from '../pages/NotFound'
-import ComingSoonPage from '../pages/ComingSoonPage'
 import Discover from '../pages/Discover'
 import MovieDetail from '../pages/MovieDetail'
 import Recommendations from '../pages/Recommendations'
+import Watchlist from '../pages/Watchlist'
+import Profile from '../pages/Profile'
 import ProtectedRoute from './ProtectedRoute'
 
 export const router = createBrowserRouter([
@@ -25,14 +26,8 @@ export const router = createBrowserRouter([
       {
         element: <ProtectedRoute />,
         children: [
-          {
-            path: 'watchlist',
-            element: <ComingSoonPage title="Watchlist" phase="Phase 7 — Dashboard & Watchlist" />,
-          },
-          {
-            path: 'profile',
-            element: <ComingSoonPage title="Profile" phase="Phase 7 — User Dashboard" />,
-          },
+          { path: 'watchlist', element: <Watchlist /> },
+          { path: 'profile', element: <Profile /> },
         ],
       },
       { path: '*', element: <NotFound /> },

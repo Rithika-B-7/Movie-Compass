@@ -4,7 +4,7 @@ As phases progress, add: auth, users, movies, search, recommendations, watchlist
 """
 from fastapi import APIRouter
 
-from app.api.v1.routers import health, auth, users, movies, recommendations, ratings
+from app.api.v1.routers import health, auth, users, movies, recommendations, ratings, watchlist
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -13,5 +13,6 @@ api_router.include_router(users.router, prefix="/users", tags=["Users"])
 api_router.include_router(movies.router, prefix="/movies", tags=["Movies"])
 api_router.include_router(ratings.router, prefix="/movies", tags=["Ratings"])
 api_router.include_router(recommendations.router, prefix="/recommendations", tags=["Recommendations"])
+api_router.include_router(watchlist.router, prefix="/watchlist", tags=["Watchlist"])
 
 # Phase 7+  api_router.include_router(watchlist.router, prefix="/watchlist", tags=["Watchlist"])

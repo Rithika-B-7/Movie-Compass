@@ -12,3 +12,4 @@ from app.models.movie import (  # noqa: F401
     MovieCrew,
 )
 from app.models.rating import Rating  # noqa: F401
+from app.models.watchlist import WatchlistItem  # noqa: F401
