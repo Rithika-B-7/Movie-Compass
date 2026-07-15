@@ -9,6 +9,8 @@ from app.schemas.movie import MovieSummary
 
 class RecommendationReason(str, Enum):
     CONTENT_BASED = "content_based"
+    COLLABORATIVE = "collaborative"
+    HYBRID = "hybrid"
     COLD_START = "cold_start"
 
 

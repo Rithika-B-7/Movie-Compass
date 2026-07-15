@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Star, Clock, Calendar, Bookmark, Share2, ArrowLeft } from 'lucide-react'
 import { movieService } from '../services/movieService'
 import MovieRow from '../components/movie/MovieRow'
+import StarRating from '../components/ui/StarRating'
 
 function DetailSkeleton() {
   return (
@@ -140,6 +141,13 @@ export default function MovieDetail() {
           {movie.overview && (
             <p className="mt-6 max-w-3xl leading-relaxed text-slate-300">{movie.overview}</p>
           )}
+
+          <div className="mt-6">
+            <h2 className="mb-2 font-display text-sm font-semibold uppercase tracking-wider text-slate-400">
+              Your Rating
+            </h2>
+            <StarRating movieId={movie.id} />
+          </div>
 
           {(director || movie.cast.length > 0) && (
             <div className="mt-8 grid gap-8 sm:grid-cols-2">

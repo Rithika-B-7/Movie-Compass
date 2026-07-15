@@ -37,8 +37,10 @@ Planned across the full build (see [Roadmap](#roadmap) for phase-by-phase status
 
 - JWT authentication (register, login, profile with favorite genres/actors/directors)
 - Hybrid recommendation engine — content-based (TF-IDF + cosine similarity),
-  collaborative filtering (user- and item-based), and popularity, with
-  configurable blend weights
+  collaborative filtering (user- and item-based, cosine similarity over the
+  ratings matrix), and popularity, blended with configurable weights
+  (default 40/40/20 via `REC_WEIGHT_*`), min-max normalized per component
+  so no single signal dominates purely from scale
 - Cold-start handling for new users via trending/popular/top-rated fallbacks
 - Smart search across movies, actors, directors, genres, language, rating, and year
 - Rich movie detail pages (cast, crew, trailers, similar movies, AI recommendations)
@@ -175,7 +177,9 @@ IMDb import — only running the script.
 | GET | `/api/v1/movies/trending` | Trending movies (by popularity) |
 | GET | `/api/v1/movies/top-rated` | Top rated movies (by vote average) |
 | GET | `/api/v1/movies/{id}` | Full movie detail — genres, cast, director, similar movies (TF-IDF) |
-| GET | `/api/v1/recommendations/for-you` | Personalized recommendations — content-based if the user has a taste profile, cold-start blend otherwise |
+| GET | `/api/v1/recommendations/for-you` | Personalized recommendations — hybrid blend of content-based, collaborative, and popularity (weights configurable via `REC_WEIGHT_*`), cold-start fallback for new users |
+| PUT | `/api/v1/movies/{id}/rating` | Rate a movie (1–5), upserts |
+| DELETE | `/api/v1/movies/{id}/rating` | Remove your rating |
 
 Full interactive docs (Swagger UI) are available at `/api/docs` while the
 backend is running.
@@ -207,8 +211,8 @@ populate, so no code changes are needed when that pipeline replaces it.
 | 3 | Homepage & navigation | ✅ Done |
 | 4 | Search & movie details | ✅ Done |
 | 5 | Recommendation engine (content-based) | ✅ Done |
-| 6 | Collaborative filtering & hybrid recommendations | 🔜 Next |
-| 7 | User dashboard, ratings, watchlist | ⏳ |
+| 6 | Collaborative filtering & hybrid recommendations | ✅ Done |
+| 7 | User dashboard, ratings, watchlist | 🔜 Next |
 | 8 | AI movie assistant | ⏳ |
 | 9 | Performance, testing, deployment, docs | ⏳ |
 

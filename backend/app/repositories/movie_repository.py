@@ -31,6 +31,13 @@ class MovieRepository:
         )
         return list(self.db.execute(stmt).unique().scalars().all())
 
+    def list_all_ids(self) -> list[int]:
+        return list(self.db.execute(select(Movie.id)).scalars().all())
+
+    def popularity_map(self) -> dict[int, float]:
+        rows = self.db.execute(select(Movie.id, Movie.popularity)).all()
+        return {r.id: r.popularity for r in rows}
+
     def search(
         self,
         *,

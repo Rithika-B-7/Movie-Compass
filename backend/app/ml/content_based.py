@@ -94,3 +94,15 @@ class ContentBasedRecommender:
             if len(results) >= top_n:
                 break
         return results
+
+    def score_profile(self, profile_text: str) -> dict[int, float]:
+        """Like recommend_for_profile, but returns a score for every movie
+        in the catalog (including zeros) — used by the hybrid blender,
+        which needs a full, consistently-shaped score vector to normalize
+        against collaborative and popularity scores."""
+        if not self.is_fitted or not profile_text.strip():
+            return {mid: 0.0 for mid in self._movie_ids}
+
+        profile_vec = self._vectorizer.transform([profile_text])
+        sims = cosine_similarity(profile_vec, self._matrix).flatten()
+        return {mid: float(sims[i]) for i, mid in enumerate(self._movie_ids)}

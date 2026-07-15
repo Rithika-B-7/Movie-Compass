@@ -11,3 +11,4 @@ from app.models.movie import (  # noqa: F401
     MovieCast,
     MovieCrew,
 )
+from app.models.rating import Rating  # noqa: F401
