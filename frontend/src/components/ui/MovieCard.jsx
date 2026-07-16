@@ -4,6 +4,7 @@ import { Star, Bookmark, Check } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { watchlistService } from '../../services/watchlistService'
+import { getPosterUrl } from '../../lib/tmdb'
 
 const GRADIENTS = [
   'from-[#1e3a8a] to-[#0f2747]',
@@ -15,6 +16,7 @@ const GRADIENTS = [
 export default function MovieCard({ movie, initialInWatchlist = false, onWatchlistChange }) {
   const gradient = GRADIENTS[movie.id % GRADIENTS.length]
   const genreLabel = movie.genres?.[0]?.name
+  const posterUrl = getPosterUrl(movie.poster_path)
   const { isAuthenticated } = useAuth()
   const [inWatchlist, setInWatchlist] = useState(initialInWatchlist)
   const [isSaving, setIsSaving] = useState(false)
@@ -46,11 +48,22 @@ export default function MovieCard({ movie, initialInWatchlist = false, onWatchli
         className="group w-36 shrink-0 cursor-pointer sm:w-44"
       >
         <div
-          className={`relative aspect-2/3 w-full overflow-hidden rounded-xl bg-gradient-to-br ${gradient} shadow-md shadow-black/30`}
+          className={`relative aspect-2/3 w-full overflow-hidden rounded-xl shadow-md shadow-black/30 ${
+            posterUrl ? 'bg-[var(--color-surface-2)]' : `bg-gradient-to-br ${gradient}`
+          }`}
         >
-          <div className="absolute inset-0 flex items-center justify-center text-4xl font-display font-bold text-white/10">
-            {movie.title.slice(0, 1)}
-          </div>
+          {posterUrl ? (
+            <img
+              src={posterUrl}
+              alt={`${movie.title} poster`}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-4xl font-display font-bold text-white/10">
+              {movie.title.slice(0, 1)}
+            </div>
+          )}
 
           <div
             className={`absolute inset-0 flex flex-col justify-between p-2.5 bg-black/40 transition-opacity duration-200 ${

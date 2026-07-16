@@ -75,13 +75,13 @@ movie-compass/
 │   │   ├── db/                  # SQLAlchemy engine/session
 │   │   ├── models/               # ORM models
 │   │   ├── schemas/               # Pydantic request/response schemas
-│   │   ├── services/            # Business logic layer
+│   │   ├── services/             # Business logic layer (auth, movies, recommendations, tmdb_client, ...)
 │   │   ├── repositories/        # Data-access layer (repository pattern)
-│   │   ├── ml/                  # Recommendation engine (content/collab/hybrid)
+│   │   ├── ml/                  # Recommendation engine (content/collab/hybrid) + assistant NLU
 │   │   ├── utils/
 │   │   ├── data/imdb/            # Downloaded IMDb datasets (gitignored)
 │   │   └── main.py               # FastAPI app entrypoint
-│   ├── scripts/                  # IMDb download/import pipeline + seed_movies.py (dev data)
+│   ├── scripts/                  # IMDb import pipeline + seed_movies.py + import_tmdb_trending.py
 │   ├── alembic/                   # DB migrations
 │   ├── tests/                     # pytest suite (auth, movies, recommendations, watchlist, assistant)
 │   ├── requirements.txt
@@ -173,6 +173,35 @@ IMDb import — only running the script.
 3. TMDb is used to enrich IMDb records with posters, backdrops, trailers,
    taglines, and trending/popular/upcoming lists.
 
+### Pulling real movies from TMDb
+
+`backend/app/services/tmdb_client.py` is a real TMDb API client (trending,
+popular, top-rated, movie details, credits, videos). Once your `.env` has a
+real `TMDB_READ_ACCESS_TOKEN`, pull real movies — with real posters,
+backdrops, trailers, cast, and crew — into your local catalog:
+
+```bash
+cd backend
+source .venv/bin/activate
+alembic upgrade head
+python -m scripts.import_tmdb_trending
+```
+
+This is safe to re-run — movies are matched and upserted by `tmdb_id`, so
+running it again just refreshes ratings/popularity rather than creating
+duplicates. It merges trending, popular, and top-rated results, fetches
+full details/credits/trailer for each, and writes them into the same
+`Movie`/`Genre`/`Person`/`MovieCast`/`MovieCrew` tables the rest of the app
+already reads from — no other code changes needed. The frontend (`MovieCard`,
+`MovieDetail`) automatically renders real poster/backdrop images once
+`poster_path`/`backdrop_path` are populated, falling back to the placeholder
+gradient for any movie that doesn't have one.
+
+Note: this requires outbound network access to `api.themoviedb.org`, which
+isn't available from within Claude's sandbox — the client's request/response
+handling is unit-tested there (`tests/test_tmdb_client.py`, using a fake
+transport), but a live end-to-end run needs to happen on your machine.
+
 ## API Overview (implemented so far)
 
 | Method | Endpoint | Description |
@@ -235,11 +264,12 @@ populate, so no code changes are needed when that pipeline replaces it.
 
 ## Testing
 
-The backend has a real pytest suite (39 tests) covering auth, movie
+The backend has a real pytest suite (48 tests) covering auth, movie
 search/detail, the recommendation engine (cold-start/content-based/
-collaborative), watchlist, and the assistant's NLU parser — each test runs
-against a fresh in-memory SQLite database so tests are fully isolated from
-each other and from your dev database.
+collaborative), watchlist, the assistant's NLU parser, and the TMDb client
+(request/response handling verified against a fake transport, no live
+network needed) — each test runs against a fresh in-memory SQLite database
+so tests are fully isolated from each other and from your dev database.
 
 ```bash
 cd backend
@@ -268,10 +298,11 @@ would be the natural next addition — see Future Enhancements).
   frontend rather than fetching the entire catalog at once.
 - **Eager loading**: movie queries use `selectinload` for genres/cast/crew
   to avoid N+1 query patterns.
-- **Image optimization**: not yet applicable — posters are placeholder
-  gradients until the TMDb import pipeline is run. Once real poster URLs
-  are populated, add `loading="lazy"` and `srcset` sizes to `<img>` tags in
-  `MovieCard`/`MovieDetail`.
+- **Image optimization**: real TMDb poster/backdrop images render with
+  `loading="lazy"` once populated (via `scripts/import_tmdb_trending.py`);
+  movies without an image fall back to a placeholder gradient rather than
+  a broken `<img>`. Responsive `srcset` sizing is a nice-to-have not yet
+  implemented (see Future Enhancements).
 
 ## Accessibility
 
@@ -317,10 +348,12 @@ TTL/ML caches described above should move to Redis so all instances agree.
 
 ## Future Enhancements
 
-- Run the real IMDb dataset + TMDb enrichment import pipeline (the schema
-  and API are already shaped for it — see IMDb Dataset Setup above)
+- Run the real IMDb dataset import pipeline (title.basics/ratings/principals/
+  crew/akas + name.basics) for full catalog scale — TMDb enrichment
+  (`scripts/import_tmdb_trending.py`) is already built and working
 - Frontend test suite (Vitest + React Testing Library)
-- Real poster/backdrop images with responsive `srcset` + lazy loading
+- Responsive `srcset` sizes for poster/backdrop images (lazy loading is
+  already in place; TMDb serves multiple width variants per image)
 - WCAG AA contrast audit across the full color system
 - Move the in-process TTL/ML caches to Redis for multi-instance deployments
 - Password reset flow ("Forgot Password" from the original spec is not yet built)

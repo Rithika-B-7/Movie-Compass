@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Star, Clock, Calendar, Bookmark, Check, Share2, ArrowLeft } from 'lucide-react'
 import { movieService } from '../services/movieService'
 import { watchlistService } from '../services/watchlistService'
+import { getBackdropUrl } from '../lib/tmdb'
 import { useAuth } from '../context/AuthContext'
 import MovieRow from '../components/movie/MovieRow'
 import StarRating from '../components/ui/StarRating'
@@ -83,16 +84,30 @@ export default function MovieDetail() {
   }
 
   const director = movie.crew.find((c) => c.job === 'director')
+  const backdropUrl = getBackdropUrl(movie.backdrop_path)
 
   return (
     <div>
       <div
         className="relative h-72 w-full overflow-hidden sm:h-96"
-        style={{
-          background:
-            'linear-gradient(135deg, rgba(37,99,235,0.35), rgba(15,39,71,0.9)), linear-gradient(180deg, transparent, var(--color-surface-0))',
-        }}
+        style={
+          backdropUrl
+            ? { backgroundImage: `url(${backdropUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+            : {
+                background:
+                  'linear-gradient(135deg, rgba(37,99,235,0.35), rgba(15,39,71,0.9)), linear-gradient(180deg, transparent, var(--color-surface-0))',
+              }
+        }
       >
+        {backdropUrl && (
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(5,11,23,0.3), var(--color-surface-0))',
+            }}
+          />
+        )}
         <Link
           to="/discover"
           className="absolute left-4 top-6 flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-sm text-white backdrop-blur-sm sm:left-6 lg:left-8"
