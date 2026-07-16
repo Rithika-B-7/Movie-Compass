@@ -25,8 +25,12 @@ export default function Discover() {
 
   const [results, setResults] = useState([])
   const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState('')
+
+  const PAGE_SIZE = 24
 
   useEffect(() => {
     setInputValue(searchParams.get('q') || '')
@@ -42,6 +46,7 @@ export default function Discover() {
     let cancelled = false
     setIsLoading(true)
     setError('')
+    setPage(1)
 
     movieService
       .search({
@@ -50,7 +55,8 @@ export default function Discover() {
         language: searchParams.get('language') || undefined,
         min_rating: searchParams.get('min_rating') || undefined,
         year: searchParams.get('year') || undefined,
-        page_size: 24,
+        page: 1,
+        page_size: PAGE_SIZE,
       })
       .then((data) => {
         if (cancelled) return
@@ -68,6 +74,28 @@ export default function Discover() {
       cancelled = true
     }
   }, [searchParams])
+
+  async function handleLoadMore() {
+    const nextPage = page + 1
+    setIsLoadingMore(true)
+    try {
+      const data = await movieService.search({
+        q: searchParams.get('q') || undefined,
+        genre: searchParams.get('genre') || undefined,
+        language: searchParams.get('language') || undefined,
+        min_rating: searchParams.get('min_rating') || undefined,
+        year: searchParams.get('year') || undefined,
+        page: nextPage,
+        page_size: PAGE_SIZE,
+      })
+      setResults((prev) => [...prev, ...data.results])
+      setPage(nextPage)
+    } catch {
+      setError('Could not load more results.')
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
 
   function commitParams(next) {
     const params = new URLSearchParams()
@@ -208,6 +236,18 @@ export default function Discover() {
                 <MovieCard key={movie.id} movie={movie} />
               ))}
             </div>
+            {results.length < total && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleLoadMore}
+                  disabled={isLoadingMore}
+                  className="rounded-full border border-white/10 px-6 py-2.5 text-sm font-medium text-slate-300 transition hover:border-[var(--color-gold)]/40 hover:text-[var(--color-gold)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isLoadingMore ? 'Loading…' : 'Load More'}
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>

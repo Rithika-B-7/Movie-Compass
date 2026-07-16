@@ -8,6 +8,7 @@ from app.repositories.movie_repository import MovieRepository
 from app.repositories.rating_repository import RatingRepository
 from app.repositories.watchlist_repository import WatchlistRepository
 from app.ml.recommender_cache import get_content_recommender
+from app.core.cache import ttl_cache
 from app.schemas.movie import (
     MovieDetail,
     MovieSummary,
@@ -99,8 +100,10 @@ class MovieService:
             if mid in movies_by_id
         ]
 
+    @ttl_cache(seconds=30)
     def trending(self, limit: int = 20) -> list[MovieSummary]:
         return [MovieSummary.model_validate(m) for m in self.movies.list_trending(limit)]
 
+    @ttl_cache(seconds=30)
     def top_rated(self, limit: int = 20) -> list[MovieSummary]:
         return [MovieSummary.model_validate(m) for m in self.movies.list_top_rated(limit)]

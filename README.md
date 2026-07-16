@@ -25,7 +25,11 @@ backdrops).
 - [IMDb Dataset Setup](#imdb-dataset-setup)
 - [TMDb API Setup](#tmdb-api-setup)
 - [Roadmap](#roadmap)
+- [Testing](#testing)
+- [Performance Notes](#performance-notes)
+- [Accessibility](#accessibility)
 - [Deployment Guide](#deployment-guide)
+- [Future Enhancements](#future-enhancements)
 - [Screenshots](#screenshots)
 - [License](#license)
 
@@ -79,8 +83,10 @@ movie-compass/
 │   │   └── main.py               # FastAPI app entrypoint
 │   ├── scripts/                  # IMDb download/import pipeline + seed_movies.py (dev data)
 │   ├── alembic/                   # DB migrations
-│   ├── tests/
+│   ├── tests/                     # pytest suite (auth, movies, recommendations, watchlist, assistant)
 │   ├── requirements.txt
+│   ├── pytest.ini
+│   ├── Dockerfile
 │   └── .env.example
 ├── frontend/
 │   ├── src/
@@ -94,7 +100,10 @@ movie-compass/
 │   │   ├── routes/                # React Router config
 │   │   ├── services/             # Axios client
 │   │   └── lib/                   # Mock data (until real data is wired in)
+│   ├── Dockerfile
+│   ├── nginx.conf
 │   └── .env.example
+├── docker-compose.yml
 └── docs/
 ```
 
@@ -222,13 +231,102 @@ populate, so no code changes are needed when that pipeline replaces it.
 | 6 | Collaborative filtering & hybrid recommendations | ✅ Done |
 | 7 | User dashboard, ratings, watchlist | ✅ Done |
 | 8 | AI movie assistant | ✅ Done |
-| 9 | Performance, testing, deployment, docs | 🔜 Next |
+| 9 | Performance, testing, deployment, docs | ✅ Done |
+
+## Testing
+
+The backend has a real pytest suite (39 tests) covering auth, movie
+search/detail, the recommendation engine (cold-start/content-based/
+collaborative), watchlist, and the assistant's NLU parser — each test runs
+against a fresh in-memory SQLite database so tests are fully isolated from
+each other and from your dev database.
+
+```bash
+cd backend
+source .venv/bin/activate
+pip install -r requirements.txt   # includes pytest
+pytest
+```
+
+There is no frontend test suite yet (Jest/Vitest + React Testing Library
+would be the natural next addition — see Future Enhancements).
+
+## Performance Notes
+
+- **Caching**: trending/top-rated responses are cached in-process for 30s
+  (`app/core/cache.py`) — cheap and effective for a single-process dev
+  deployment; swap for Redis if you scale to multiple workers. The
+  TF-IDF and collaborative-filtering models (`app/ml/recommender_cache.py`)
+  are similarly cached and refit only when the underlying row counts change.
+- **Compression**: `GZipMiddleware` is enabled on the API — JSON payloads
+  are compressed in transit.
+- **Code splitting**: every route is lazy-loaded (`React.lazy` +
+  `Suspense`) so the initial bundle only ships the code the first page
+  needs, not the whole app.
+- **Pagination**: the movie search endpoint and the Discover page both
+  page real results (`page`/`page_size`), with a "Load More" button on the
+  frontend rather than fetching the entire catalog at once.
+- **Eager loading**: movie queries use `selectinload` for genres/cast/crew
+  to avoid N+1 query patterns.
+- **Image optimization**: not yet applicable — posters are placeholder
+  gradients until the TMDb import pipeline is run. Once real poster URLs
+  are populated, add `loading="lazy"` and `srcset` sizes to `<img>` tags in
+  `MovieCard`/`MovieDetail`.
+
+## Accessibility
+
+- Keyboard navigation: a "Skip to main content" link, visible focus rings
+  (`:focus-visible`) globally, and semantic interactive elements throughout.
+- ARIA labels on icon-only buttons (search, theme toggle, watchlist, share).
+- `NavLink` marks the active route with `aria-current="page"` automatically.
+- Dark-mode-first palette was chosen with contrast in mind (light text on
+  deep navy surfaces); a full WCAG AA contrast audit across every color
+  combination hasn't been run yet — see Future Enhancements.
 
 ## Deployment Guide
 
-*To be completed in Phase 9.* Planned target: containerized backend (Docker),
-static frontend build served via a CDN/edge host (e.g. Vercel/Netlify), and a
-managed PostgreSQL instance for production.
+Each service has its own Dockerfile, and a root `docker-compose.yml` wires
+them together for a local or single-VM deployment:
+
+```bash
+export JWT_SECRET=$(python3 -c "import secrets; print(secrets.token_urlsafe(64))")
+export TMDB_API_KEY=your_key
+export TMDB_READ_ACCESS_TOKEN=your_token
+
+docker compose up --build
+```
+
+This starts:
+- **backend** on `:8000` — runs Alembic migrations on startup, then serves
+  the API. SQLite data persists in a named Docker volume; point
+  `DATABASE_URL` at a managed Postgres instance for real production use.
+- **frontend** on `:5173` — a static Vite build served via nginx, with
+  client-side routing fallback configured (`nginx.conf`) so refreshing on
+  e.g. `/discover` doesn't 404.
+
+Note: `VITE_API_BASE_URL` is baked into the frontend at *build* time (Vite
+env vars aren't runtime-configurable) — pass it as a build arg if your
+backend lives at a different URL than the default.
+
+**Beyond a single VM**, the natural next step is: managed Postgres (RDS/
+Cloud SQL) instead of the SQLite volume, the frontend on a CDN/edge host
+(Vercel/Netlify/Cloudflare Pages) instead of the nginx container, and the
+backend on a container platform (ECS/Cloud Run/Fly.io) fronted by a load
+balancer if you need more than one instance — at which point the in-process
+TTL/ML caches described above should move to Redis so all instances agree.
+
+## Future Enhancements
+
+- Run the real IMDb dataset + TMDb enrichment import pipeline (the schema
+  and API are already shaped for it — see IMDb Dataset Setup above)
+- Frontend test suite (Vitest + React Testing Library)
+- Real poster/backdrop images with responsive `srcset` + lazy loading
+- WCAG AA contrast audit across the full color system
+- Move the in-process TTL/ML caches to Redis for multi-instance deployments
+- Password reset flow ("Forgot Password" from the original spec is not yet built)
+- Infinite scroll as an alternative to the current "Load More" pagination
+- Normalize favorite genres/actors/directors into proper join tables if
+  cross-referencing against the catalog becomes a hot query path
 
 ## Screenshots
 
