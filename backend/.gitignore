@@ -6,6 +6,7 @@ venv/
 .env
 *.db
 *.sqlite3
+static/
 app/data/imdb/*
 !app/data/imdb/.gitkeep
 .pytest_cache/

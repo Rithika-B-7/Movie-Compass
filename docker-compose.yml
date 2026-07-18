@@ -1,36 +1,25 @@
 services:
-  backend:
+  app:
     build:
-      context: ./backend
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "8000:8000"
     environment:
-      # Override these in a .env file next to this compose file, or export
-      # them in your shell before running `docker compose up`.
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET before starting (see backend/.env.example)}
       - DATABASE_URL=${DATABASE_URL:-sqlite:///./movie_compass.db}
-      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:5173}
+      # Same-origin deployment — no FRONTEND_ORIGIN/CORS juggling needed,
+      # but it's still read from settings if you ever split things back out.
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:8000}
       - TMDB_API_KEY=${TMDB_API_KEY:-}
       - TMDB_READ_ACCESS_TOKEN=${TMDB_READ_ACCESS_TOKEN:-}
     volumes:
-      # Persists the SQLite file across container restarts. Point
-      # DATABASE_URL at a real Postgres instance for production instead.
-      - backend_data:/app/data
+      - app_data:/app/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  frontend:
-    build:
-      context: ./frontend
-      args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
-    ports:
-      - "5173:80"
-    depends_on:
-      - backend
-
 volumes:
-  backend_data:
+  app_data:

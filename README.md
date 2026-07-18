@@ -103,7 +103,9 @@ movie-compass/
 │   ├── Dockerfile
 │   ├── nginx.conf
 │   └── .env.example
-├── docker-compose.yml
+├── docker-compose.yml        # Combined single-service deployment (default)
+├── docker-compose.split.yml   # Alternative: separate frontend/backend services
+├── Dockerfile                 # Combined build: bakes frontend into the backend image
 └── docs/
 ```
 
@@ -316,8 +318,14 @@ would be the natural next addition — see Future Enhancements).
 
 ## Deployment Guide
 
-Each service has its own Dockerfile, and a root `docker-compose.yml` wires
-them together for a local or single-VM deployment:
+### Option A — one combined deployment (recommended for simple hosting)
+
+The root `Dockerfile` builds the React frontend and bakes it directly into
+the FastAPI backend image, so **one process serves both the API and the
+app** — one container, one URL, one thing to deploy. `app/main.py` detects
+the baked-in build (`backend/static/`) and serves it automatically,
+falling back to `index.html` for client-side routes (`/discover`,
+`/movies/5`, etc.) so React Router works correctly on a hard refresh.
 
 ```bash
 export JWT_SECRET=$(python3 -c "import secrets; print(secrets.token_urlsafe(64))")
@@ -327,24 +335,36 @@ export TMDB_READ_ACCESS_TOKEN=your_token
 docker compose up --build
 ```
 
-This starts:
-- **backend** on `:8000` — runs Alembic migrations on startup, then serves
-  the API. SQLite data persists in a named Docker volume; point
-  `DATABASE_URL` at a managed Postgres instance for real production use.
-- **frontend** on `:5173` — a static Vite build served via nginx, with
-  client-side routing fallback configured (`nginx.conf`) so refreshing on
-  e.g. `/discover` doesn't 404.
+The app is now live at `http://localhost:8000` — both the UI and
+`/api/v1/*` on the same origin, so there's no CORS configuration to get
+right. Seed the catalog once: `docker compose exec app python -m scripts.seed_movies`.
 
-Note: `VITE_API_BASE_URL` is baked into the frontend at *build* time (Vite
-env vars aren't runtime-configurable) — pass it as a build arg if your
-backend lives at a different URL than the default.
+This is also what you'd point most single-service hosts (Render, Railway,
+Fly.io, a single VM/EC2 instance) at directly — build from the root
+`Dockerfile`, no separate frontend host needed.
 
-**Beyond a single VM**, the natural next step is: managed Postgres (RDS/
-Cloud SQL) instead of the SQLite volume, the frontend on a CDN/edge host
-(Vercel/Netlify/Cloudflare Pages) instead of the nginx container, and the
-backend on a container platform (ECS/Cloud Run/Fly.io) fronted by a load
-balancer if you need more than one instance — at which point the in-process
-TTL/ML caches described above should move to Redis so all instances agree.
+### Option B — separate frontend and backend
+
+If you'd rather scale or host them independently (e.g. frontend on a CDN,
+backend on a container platform), `backend/Dockerfile` and
+`frontend/Dockerfile` are both still there for that, orchestrated by
+`docker-compose.split.yml`:
+
+```bash
+docker compose -f docker-compose.split.yml up --build
+```
+
+This runs the backend on `:8000` and the frontend (nginx-served static
+build) on `:5173` as two separate services, with `VITE_API_BASE_URL`
+pointing at the backend's absolute URL and `FRONTEND_ORIGIN` configuring
+CORS between them.
+
+### Beyond a single instance
+
+Managed Postgres (RDS/Cloud SQL) instead of the SQLite volume, and the
+backend on a container platform fronted by a load balancer if you need
+more than one instance — at which point the in-process TTL/ML caches
+described above should move to Redis so all instances agree.
 
 ## Future Enhancements
 
